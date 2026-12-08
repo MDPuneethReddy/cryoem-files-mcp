@@ -9,3 +9,4 @@ build/
 *.eer
 *.gain
 *.dm4
+examples/gain-orientation/input.json

@@ -20,13 +20,17 @@ Runs locally over stdio. Nothing is uploaded; there is no server to host.
 | `parse_mdoc` | SerialEM tilt range, step, dose, pixel size | No |
 | `scan_directory` | File counts by type, gain references found, obvious problems. `max_depth` (default 8 folder levels), `limit` (default 20,000 files); names the flagged files (`flagged_files`) and reports what it skipped | No |
 
-Also: resource `cryoem://formats` (gain conventions cheat sheet) and prompts `diagnose_dataset`, `prepare_for`.
+Also: resources `cryoem://formats` (gain conventions cheat sheet) and `cryoem://config` (the folders the server may read), and prompts `diagnose_dataset`, `prepare_for`.
+
+All checks are deterministic: no random sampling, so the same files give the same result every run (`scan_directory` lists folders in sorted order).
 
 ## Install
 
-Requires [uv](https://docs.astral.sh/uv/) (provides `uvx`) for the plugin and the configs below. The first run downloads the package from PyPI; after that it runs offline.
+Requires Python 3.10 or newer. The configs below use [uv](https://docs.astral.sh/uv/) (provides `uvx`); the first run downloads the package, after that it runs offline.
 
-Easiest, as a Claude Code plugin (asks for your data folder, adds a file-checking skill). Add the marketplace, then install:
+> **Not on PyPI yet.** Until 0.1.0 is published, install from GitHub at a pinned commit (below). After the release, `pip install cryoem-files-mcp==0.1.0` and `uvx cryoem-files-mcp==0.1.0` work as written.
+
+Easiest, as a Claude Code plugin (asks for your data folder, adds a file-checking skill). The plugin starts `uvx cryoem-files-mcp==0.1.0`, so it works once 0.1.0 is on PyPI. Add the marketplace, then install:
 
 ```
 /plugin marketplace add MDPuneethReddy/cryoem-files-mcp
@@ -38,14 +42,18 @@ On Claude Code v2.1.275 or later, one step also works: `/plugin install cryoem-f
 Or the package directly:
 
 ```bash
-pip install cryoem-files-mcp            # add [dm4] for Gatan .dm4 gains
+python3 -m venv .venv && . .venv/bin/activate
+pip install "cryoem-files-mcp @ git+https://github.com/MDPuneethReddy/cryoem-files-mcp@ccb3857819fd18470113f92fa77954fd531038ea"
+# optional, Gatan .dm4 gains: pip install "ncempy>=1.11"
 cryoem-files-mcp --root /data/cryoem    # --root is required
 ```
+
+The server speaks MCP over stdio, so started by hand it waits silently for a client; stop it with Ctrl-C. Normally your MCP client starts it (configs below).
 
 Claude Code (without the plugin):
 
 ```bash
-claude mcp add cryoem-files -- uvx cryoem-files-mcp==0.1.0 --root /data/cryoem
+claude mcp add cryoem-files -- uvx --from git+https://github.com/MDPuneethReddy/cryoem-files-mcp@ccb3857819fd18470113f92fa77954fd531038ea cryoem-files-mcp --root /data/cryoem
 ```
 
 Claude Desktop (`claude_desktop_config.json`):
@@ -55,7 +63,7 @@ Claude Desktop (`claude_desktop_config.json`):
   "mcpServers": {
     "cryoem-files": {
       "command": "uvx",
-      "args": ["cryoem-files-mcp==0.1.0", "--root", "/data/cryoem"]
+      "args": ["--from", "git+https://github.com/MDPuneethReddy/cryoem-files-mcp@ccb3857819fd18470113f92fa77954fd531038ea", "cryoem-files-mcp", "--root", "/data/cryoem"]
     }
   }
 }
@@ -66,6 +74,24 @@ Replace `/data/cryoem` with the folder that holds your data (not your home folde
 `--root` (repeatable; or `CRYOEM_MCP_ROOTS`, folders separated by `:`, or `;` on Windows, used only when no `--root` is given) sets which folders the tools can read. It is required: the server does not fall back to the current directory, because MCP clients often start servers in `/` or your home folder. The server refuses to start (exit code 2, reason on stderr) if no root is given, or a root does not exist or is not a folder.
 
 `--timeout` (or `CRYOEM_MCP_TIMEOUT`, default 300 seconds) is the longest a single tool call may run before it returns an error.
+
+## Try it on the sample data
+
+`examples/gain-orientation/generate.py` writes a small synthetic sample: a 64x64 counting movie (8 frames, `movie.tif`), its multiplicative gain stored rotated and flipped (`gain.mrc`), and an unrelated decoy gain (`decoy_gain.mrc`). The files are binary, so they are not committed; create them (seed 0, byte-identical on every run) and start the server on that folder. From a clone of this repository:
+
+```bash
+pip install numpy mrcfile tifffile
+python3 examples/gain-orientation/generate.py
+cryoem-files-mcp --root examples/gain-orientation
+```
+
+Then call:
+
+```json
+{"tool": "check_gain_orientation", "arguments": {"gain": "gain.mrc", "movie": "movie.tif", "n_frames": 8}}
+```
+
+Expected (from the emskills reference implementation of the same scoring, `verify.py`; not yet confirmed by a run of this server): `confidence: high`, `best: rot90+flip_y`, `gain_convention: multiply (raw x gain)`, `z_best` about 34.6 with every other variant below 2. With `"gain": "decoy_gain.mrc"` the answer is `no_match`. The same sample is the fixture of the [emskills](https://emskills.org) entry `gain-orientation-check`.
 
 ## Damaged files
 
@@ -107,7 +133,7 @@ Variant names are in array view: `rot90` means `numpy.rot90(gain, 1)`, counter-c
 ## Status and known limits (v0.1)
 
 - **Check one movie first.** The gain row order and MotionCor/RELION conventions come from reading their source code, not from a run on real data. Before processing a whole dataset with a converted gain, run motion correction on one movie and check that the corrected sum shows no detector pattern (seams, stripes).
-- Tested only on synthetic data (all 8 orientations, both conventions, 4K/8K binning, ~50 damaged or unusual files). Not yet validated on real K3, Falcon 4 or EER datasets; please report results.
+- Gain tools are tested only on synthetic data (all 8 orientations, both conventions, 4K/8K binning, ~50 damaged or unusual files). Not yet validated on real K3, Falcon 4 or EER datasets; please report results. The MRC, STAR and mdoc readers were also run on 56 real files from public test data (RELION, mrcfile, starfile, mdocfile, EMDB) with no crashes and no file reported as damaged; the four false alarms that run found are fixed.
 - EER support is untested on real files.
 - MRC modes 3 (complex int16) and 101 (4-bit packed, SerialEM) are decoded by this tool itself, because `mrcfile` cannot map them; checked on synthetic files only.
 - `.dm4` reading uses `ncempy` and is untested on real Gatan gains; compare against IMOD `dm2mrc` before trusting it.
@@ -126,4 +152,6 @@ pip install -e '.[dev,dm4]'
 pytest
 ```
 
-License: BSD-3-Clause.
+## License
+
+BSD-3-Clause, see [LICENSE](LICENSE).
