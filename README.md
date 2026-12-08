@@ -43,7 +43,7 @@ Or the package directly:
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-pip install "cryoem-files-mcp @ git+https://github.com/MDPuneethReddy/cryoem-files-mcp@eed046092356226540fcef292100997b6f968abd"
+pip install "cryoem-files-mcp @ git+https://github.com/MDPuneethReddy/cryoem-files-mcp@0c5908069650eac456ce397dc61b33740d12adf3"
 # optional, Gatan .dm4 gains: pip install "ncempy>=1.11"
 cryoem-files-mcp --root /data/cryoem    # --root is required
 ```
@@ -53,7 +53,7 @@ The server speaks MCP over stdio, so started by hand it waits silently for a cli
 Claude Code (without the plugin):
 
 ```bash
-claude mcp add cryoem-files -- uvx --from git+https://github.com/MDPuneethReddy/cryoem-files-mcp@eed046092356226540fcef292100997b6f968abd cryoem-files-mcp --root /data/cryoem
+claude mcp add cryoem-files -- uvx --from git+https://github.com/MDPuneethReddy/cryoem-files-mcp@0c5908069650eac456ce397dc61b33740d12adf3 cryoem-files-mcp --root /data/cryoem
 ```
 
 Claude Desktop (`claude_desktop_config.json`):
@@ -63,7 +63,7 @@ Claude Desktop (`claude_desktop_config.json`):
   "mcpServers": {
     "cryoem-files": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/MDPuneethReddy/cryoem-files-mcp@eed046092356226540fcef292100997b6f968abd", "cryoem-files-mcp", "--root", "/data/cryoem"]
+      "args": ["--from", "git+https://github.com/MDPuneethReddy/cryoem-files-mcp@0c5908069650eac456ce397dc61b33740d12adf3", "cryoem-files-mcp", "--root", "/data/cryoem"]
     }
   }
 }
