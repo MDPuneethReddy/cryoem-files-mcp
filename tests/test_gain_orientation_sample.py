@@ -29,6 +29,11 @@ def _build_fixture(folder: Path) -> dict:
     return json.loads((folder / "input.json").read_text())["ground_truth"]
 
 
+def _show(label: str, r: dict) -> None:
+    # A GitHub Actions notice annotation, so the real values are readable on the run page (plain text elsewhere)
+    print(f"\n::notice title={label}::" + json.dumps(_summary(r)))
+
+
 def _summary(r: dict) -> dict:
     keys = ("confidence", "best", "gain_convention", "z_best", "z_runner_up", "z_gap", "runner_up",
             "pixels_compared", "frames_summed")
@@ -41,8 +46,8 @@ def test_sample_fixture_with_real_tool(tmp_path, capsys):
     r = check_orientation(tmp_path / "gain.mrc", tmp_path / "movie.tif")
     d = check_orientation(tmp_path / "decoy_gain.mrc", tmp_path / "movie.tif")
     with capsys.disabled():  # show the real values in the CI log
-        print("\n[sample fixture] gain.mrc:", json.dumps(_summary(r)))
-        print("[sample fixture] decoy_gain.mrc:", json.dumps(_summary(d)))
+        _show("sample fixture gain.mrc", r)
+        _show("sample fixture decoy_gain.mrc", d)
 
     assert r["confidence"] == truth["confidence"] == "high"
     assert r["best"] == truth["best"] == "rot90+flip_y"
@@ -64,8 +69,8 @@ def test_sample_fixture_through_mcp_server(tmp_path, capsys):
 
     r, d = anyio.run(go)
     with capsys.disabled():
-        print("\n[sample fixture via MCP] gain.mrc:", json.dumps(_summary(r)))
-        print("[sample fixture via MCP] decoy_gain.mrc:", json.dumps(_summary(d)))
+        _show("via MCP gain.mrc", r)
+        _show("via MCP decoy_gain.mrc", d)
 
     assert (r["confidence"], r["best"], r["gain_convention"]) == ("high", "rot90+flip_y", "multiply (raw x gain)")
     assert "convert_gain(rotate=1, flip='y'" in r["next_step"]["motioncor"]
