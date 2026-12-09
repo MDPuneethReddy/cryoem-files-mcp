@@ -2,9 +2,11 @@
 
 <!-- mcp-name: io.github.MDPuneethReddy/cryoem-files-mcp -->
 
+[![PyPI](https://img.shields.io/pypi/v/cryoem-files-mcp)](https://pypi.org/project/cryoem-files-mcp/)
+
 An MCP server that lets Claude (or any MCP client) inspect, validate and convert cryo-EM files on your own machine. It returns short summaries instead of gigabytes of pixels, and it fixes the most common silent mistake in preprocessing: a gain reference in the wrong format, orientation or convention.
 
-Runs locally over stdio. Nothing is uploaded; there is no server to host.
+Runs locally over stdio. Nothing is uploaded; there is no server to host. Published on [PyPI](https://pypi.org/project/cryoem-files-mcp/) and listed in the official [MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.MDPuneethReddy/cryoem-files-mcp`.
 
 ## Tools
 
@@ -28,9 +30,7 @@ All checks are deterministic: no random sampling, so the same files give the sam
 
 Requires Python 3.10 or newer. The configs below use [uv](https://docs.astral.sh/uv/) (provides `uvx`); the first run downloads the package, after that it runs offline.
 
-> **Not on PyPI yet.** Until 0.1.0 is published, install from GitHub at a pinned commit (below). After the release, `pip install cryoem-files-mcp==0.1.0` and `uvx cryoem-files-mcp==0.1.0` work as written.
-
-Easiest, as a Claude Code plugin (asks for your data folder, adds a file-checking skill). The plugin starts `uvx cryoem-files-mcp==0.1.0`, so it works once 0.1.0 is on PyPI. Add the marketplace, then install:
+Easiest, as a Claude Code plugin (asks for your data folder, adds a file-checking skill). The plugin starts `uvx cryoem-files-mcp==0.1.0`. Add the marketplace, then install:
 
 ```
 /plugin marketplace add MDPuneethReddy/cryoem-files-mcp
@@ -43,7 +43,7 @@ Or the package directly:
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-pip install "cryoem-files-mcp @ git+https://github.com/MDPuneethReddy/cryoem-files-mcp@0c5908069650eac456ce397dc61b33740d12adf3"
+pip install cryoem-files-mcp==0.1.0
 # optional, Gatan .dm4 gains: pip install "ncempy>=1.11"
 cryoem-files-mcp --root /data/cryoem    # --root is required
 ```
@@ -53,7 +53,7 @@ The server speaks MCP over stdio, so started by hand it waits silently for a cli
 Claude Code (without the plugin):
 
 ```bash
-claude mcp add cryoem-files -- uvx --from git+https://github.com/MDPuneethReddy/cryoem-files-mcp@0c5908069650eac456ce397dc61b33740d12adf3 cryoem-files-mcp --root /data/cryoem
+claude mcp add cryoem-files -- uvx cryoem-files-mcp==0.1.0 --root /data/cryoem
 ```
 
 Claude Desktop (`claude_desktop_config.json`):
@@ -63,7 +63,7 @@ Claude Desktop (`claude_desktop_config.json`):
   "mcpServers": {
     "cryoem-files": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/MDPuneethReddy/cryoem-files-mcp@0c5908069650eac456ce397dc61b33740d12adf3", "cryoem-files-mcp", "--root", "/data/cryoem"]
+      "args": ["cryoem-files-mcp==0.1.0", "--root", "/data/cryoem"]
     }
   }
 }
