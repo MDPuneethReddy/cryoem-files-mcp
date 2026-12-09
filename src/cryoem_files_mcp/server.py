@@ -26,6 +26,8 @@ from . import __version__
 from . import gain as gain_mod
 from . import inspect as insp
 from . import meta
+from . import settings as settings_mod
+from .settings import PlannedSettings
 from .paths import display, get_roots, resolve, set_roots
 
 # Longest a single tool call may run. A read on a stale network mount (NFS/GPFS) can block inside the
@@ -174,7 +176,9 @@ mcp = _Server(
         "For gain problems: inspect_gain, then check_gain_orientation against one raw movie. Convert only on "
         "confidence high (medium: confirm with more frames first; low or no_match: do not convert), using the "
         "exact convert_gain call in next_step for the user's program, and tell the user to check one movie "
-        "before processing the whole dataset."
+        "before processing the whole dataset. Before a user imports a session into MotionCor3, RELION or "
+        "CryoSPARC, run check_import_settings on the session folder with the settings they plan to use, fix every "
+        "error it reports, and give them its settings output; say that CryoSPARC gain flips are not derived."
     ),
 )
 
@@ -221,6 +225,35 @@ async def check_gain_orientation(gain: str, movie: str, n_frames: Frames = 20) -
     hedged advice for CryoSPARC."""
     return await _run(lambda: gain_mod.check_orientation(resolve(gain), resolve(movie), n_frames), "check_gain_orientation",
                       heavy=True)
+
+
+@mcp.tool(title="Check import settings before processing", annotations=READ_ONLY)
+async def check_import_settings(
+    folder: str,
+    planned: PlannedSettings | None = None,
+    movie: str | None = None,
+    gain: str | None = None,
+    defect_file: str | None = None,
+    n_frames: Frames = 20,
+    check_orientation: bool = True,
+) -> dict:
+    """Before importing a session, check the movies, gain, defect file and metadata (mdoc, EPU XML, EER and MRC
+    headers) in a folder against the settings you plan to use (all optional: pixel size, voltage, Cs, dose,
+    binning, EER fractionation, gain rotation/flip/inversion). Finds wrong pixel size or binning, gain size or
+    orientation that does not fit the movies, wrong dose, bad EER fractionation and unusable defect files.
+    Returns findings (severity, evidence, fix) and paste-ready settings for MotionCor3, RELION and CryoSPARC
+    (CryoSPARC gain flip/rotation is not derived; Warp is not covered). check_orientation=true also scores the
+    gain against one movie (slower). Files are found up to 3 folder levels deep; pass movie=/gain=/defect_file=
+    to choose them."""
+    def go():
+        root = resolve(folder)
+        return settings_mod.check_import_settings(
+            root, planned,
+            movie=resolve(movie) if movie else None,
+            gain=resolve(gain) if gain else None,
+            defect=resolve(defect_file) if defect_file else None,
+            n_frames=n_frames, check_orientation=check_orientation)
+    return await _run(go, "check_import_settings", heavy=check_orientation)
 
 
 @mcp.tool(title="Convert a gain reference to MRC", annotations=WRITES_NEW_FILE)
@@ -293,8 +326,11 @@ def diagnose_dataset(path: str) -> str:
 def prepare_for(pipeline: Literal["RELION", "CryoSPARC", "MotionCor"], path: str) -> str:
     """List what must be converted or fixed before importing a session into a pipeline."""
     return (
-        f"Check whether the files in {path} are ready for {pipeline}. Read cryoem://formats for its expectations, "
-        "inspect the movies and gain, and list only the conversions needed, as tool calls (from "
+        f"Check whether the files in {path} are ready for {pipeline}. Start with check_import_settings on {path} "
+        "(ask the user for the pixel size, dose and gain settings they plan to use, and pass them as planned). "
+        "Report its errors and warnings with their fixes, then give the settings for this pipeline from its output. "
+        "Read cryoem://formats for the program's expectations, "
+        "and list only the conversions needed, as tool calls (from "
         "check_gain_orientation's next_step: 'motioncor', 'relion' or 'cryosparc' for this pipeline; only when its "
         "confidence is high). The CryoSPARC advice is not researched in detail: say so, and tell the user to check "
         "one movie first."

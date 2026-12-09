@@ -1,0 +1,11 @@
+cryoem-files-mcp
+Copyright (c) 2026 Puneeth Reddy
+
+This product is licensed under the BSD 3-Clause License (see LICENSE).
+
+It includes gain-correction logic that its author first wrote for Magellon
+(https://github.com/sstagg/Magellon), developed at Florida State University with
+NSF funding and distributed under the Apache License, Version 2.0. That code was
+ported and modified for this package (src/cryoem_files_mcp/gain.py). A copy of the
+Apache License 2.0 is in LICENSES/Apache-2.0.txt. Magellon's repository has no
+NOTICE file to carry over.

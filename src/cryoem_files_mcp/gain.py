@@ -1,4 +1,10 @@
-"""Gain reference tools: inspect, find the right orientation, convert to MRC."""
+"""Gain reference tools: inspect, find the right orientation, convert to MRC.
+
+Parts of the gain-correction logic were first written by the same author for Magellon
+(https://github.com/sstagg/Magellon, Apache License 2.0) and were ported and changed for this package
+(rewritten as standalone functions, orientation scoring and MotionCor/RELION advice added). See NOTICE and
+THIRD_PARTY_NOTICES.md.
+"""
 
 from __future__ import annotations
 
@@ -320,7 +326,9 @@ def _motioncor_flags(movie_type: str, k: int, flip: bool, divisive: bool) -> str
     numpy.rot90(g, -k')), then flips (1 = flipud), then inverts. A TIFF movie is read bottom-up, so the gain
     needs one extra vertical flip, which cancels or adds -FlipGain 1."""
     flip_gain = (not flip) if movie_type == "tiff" else flip
-    return (f"-RotGain {(4 - k) % 4} -FlipGain {1 if flip_gain else 0}" + (" -InvGain" if divisive else "")
+    # "-InvGain 1", not a bare "-InvGain": MotionCor3 reads the value after the tag (CInput.cpp, Util/CParseArgs.cpp
+    # FindVals/GetVals); with no value the default 0 stays and the gain is silently NOT inverted.
+    return (f"-RotGain {(4 - k) % 4} -FlipGain {1 if flip_gain else 0}" + (" -InvGain 1" if divisive else "")
             + " (for this MRC gain file as it is; a gain written by convert_gain with these settings needs "
               "-RotGain 0 -FlipGain 0 instead)")
 

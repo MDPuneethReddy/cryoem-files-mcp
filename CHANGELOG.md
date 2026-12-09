@@ -2,6 +2,28 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - Unreleased
+
+### Added
+
+- `check_import_settings` tool (read-only): checks a session folder's movies, gain, defect file and metadata (SerialEM
+  mdoc, EPU XML, EER tag 65001, MRC header) against planned import settings (`PlannedSettings`: pixel size,
+  voltage, Cs, total and per-frame dose, binning, EER fractionation and upsampling, gain rotation/flip/inversion).
+  Returns findings (`error`/`warning`/`info` with evidence and fix) and paste-ready settings for MotionCor3
+  (command line and `-FmIntFile` content), RELION (`relion_import` and `relion_run_motioncorr`) and CryoSPARC
+  (Import Movies parameters). CryoSPARC gain flips are not derived; Warp is not covered.
+- `cryoem-files check-import <folder>` command line for the same check (readable report, `--json`, exit code 1
+  when errors are found), for users without an AI assistant.
+- `docs/settings-checker.md` (every convention with its source) and `docs/real-data-tests.md` (public datasets
+  with documented settings, opt-in).
+- `NOTICE` and `THIRD_PARTY_NOTICES.md`: attribution for the gain logic ported from Magellon (Apache-2.0).
+- The `prepare_for` prompt and server instructions start from `check_import_settings`.
+
+### Fixed
+
+- MotionCor flags now say `-InvGain 1` instead of a bare `-InvGain`. MotionCor3 reads a value after the flag
+  (`Util/CParseArgs.cpp`); with none, inversion stayed off.
+
 ## [0.1.0] - 2026-12-08
 
 First release.

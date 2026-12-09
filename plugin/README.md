@@ -6,7 +6,7 @@ It catches the silent problems that waste processing time: truncated or half-cop
 
 ## What it runs
 
-When enabled, Claude Code starts the open-source `cryoem-files-mcp` Python package as a local MCP server, with the command `uvx cryoem-files-mcp==0.1.0 --root <your data folder>` (exact pinned version). It runs only on your machine and reads only the data folder you choose at setup.
+When enabled, Claude Code starts the open-source `cryoem-files-mcp` Python package as a local MCP server, with the command `uvx cryoem-files-mcp==0.2.0 --root <your data folder>` (exact pinned version). It runs only on your machine and reads only the data folder you choose at setup.
 
 - **Network:** the server itself makes no network requests and sends no data anywhere. On first run, `uvx` downloads the pinned package and its dependencies from PyPI (`pypi.org`, `files.pythonhosted.org`). If no suitable Python is installed, `uv` may also download a Python build (from `releases.astral.sh`, falling back to `github.com` / `release-assets.githubusercontent.com`). After that it runs offline. These hosts are declared under `network.hosts` in `plugin.json`.
 - **Reads:** only files inside the data folder. Links that lead outside it, named pipes and devices are refused.

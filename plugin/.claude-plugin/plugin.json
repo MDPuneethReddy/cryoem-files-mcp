@@ -1,7 +1,7 @@
 {
   "name": "cryoem-files",
   "displayName": "Cryo-EM Files",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Inspect, validate and fix cryo-EM files (MRC, TIFF/EER movies, gain references, STAR, mdoc) on your own machine.",
   "author": {
     "name": "Puneeth Reddy",

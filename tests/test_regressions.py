@@ -1145,7 +1145,7 @@ def test_L1_every_tool_has_title_over_stdio(tmp_path):
             return (await c.list_tools()).tools
 
     tools = anyio.run(go)
-    assert len(tools) == 9
+    assert len(tools) == 10
     for t in tools:
         assert t.title and t.title.strip() and t.title != t.name, t.name
         ann = t.annotations

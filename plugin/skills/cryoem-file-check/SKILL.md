@@ -1,6 +1,6 @@
 ---
 name: cryoem-file-check
-description: Check cryo-EM sessions and files (MRC, TIFF/EER movies, gain references, STAR, mdoc) for damage and gain problems using the cryoem-files tools. Use when the user asks whether files are OK, why processing fails, or how to prepare a gain for MotionCor, RELION or CryoSPARC.
+description: Check cryo-EM sessions and files (MRC, TIFF/EER movies, gain references, STAR, mdoc) for damage and gain problems using the cryoem-files tools. Use when the user asks whether files are OK, why processing fails, or how to prepare a gain for MotionCor, RELION or CryoSPARC, or which settings to use before importing a session.
 ---
 
 # Checking cryo-EM files
@@ -11,6 +11,12 @@ Use the `cryoem-files` MCP tools. They return short summaries; never try to read
 1. `scan_directory` on the folder. Report its `problems` first (empty files, possibly truncated files, damaged MRCs, missing gain, folders deeper than `max_depth`). Mention its `notes` and `skipped` counts (MRC headers only partly checked, symlinks outside the allowed folders, pipes or devices); if deeper folders were skipped, re-run with a larger `max_depth`.
 2. For each file listed in `flagged_files` (damaged MRCs, possibly truncated, empty), run `identify_file` with `verify_data=true` to get the exact damage (byte, frame).
 3. `inspect_movie` on one normal movie, `inspect_gain` on the gain.
+
+## Before importing a session (settings check)
+1. Ask which program (MotionCor3, RELION, CryoSPARC) and the settings the user plans to enter: pixel size, voltage, Cs, total dose or dose per frame, binning, EER fractionation, gain rotation/flip. Missing values are fine.
+2. `check_import_settings` on the session folder with those values as `planned`. Report every `error` with its evidence and fix, then the `warning`s. Do not call the settings good while errors remain.
+3. Give the user the `settings` block for their program. Say that `<...>` placeholders still need values, that CryoSPARC gain flip/rotation are not derived (check one movie), and that Warp is not covered.
+4. Always tell the user to run motion correction on one movie first (`check_first`).
 
 ## A gain reference
 1. `inspect_gain`, then `check_gain_orientation` with one raw movie (integer counts, not gain-normalised). Ask which program the user runs (MotionCor or RELION) if it is not clear.

@@ -4,7 +4,9 @@
 - Gatan K2/K3: raw frames are MULTIPLIED by the gain. Gains come as .dm4 or TIFF.
 - Falcon (EER), TIFF `.gain` written by newer Falcon software: MULTIPLY.
 - Older Falcon MRC gains for EER: DIVIDE.
-- MotionCor multiplies frames by the gain unless -InvGain is set (it needs a float32 MRC gain).
+- MotionCor multiplies frames by the gain unless `-InvGain 1` is given (the flag takes a value; a bare -InvGain
+  leaves inversion off). The gain must be 32-bit float (MRC mode 2 or float TIFF), otherwise MotionCor3 skips
+  gain correction with only a warning (CLoadRefs.cpp).
 - RELION, EER movies: decides by file extension only. It MULTIPLIES by a `.gain` file and DIVIDES by any other
   gain, MRC included. So a multiplicative MRC (e.g. a converted Falcon .gain) would be inverted wrongly: for
   RELION with EER keep the original `.gain`, or write a divisive MRC (check_gain_orientation's next_step says how).
@@ -27,6 +29,20 @@
 - Movies must be raw counts (integer, not gain-normalised) for the check to work.
 - None of this has been validated on real data yet: run motion correction on one movie with the converted gain
   and check that the corrected sum shows no detector pattern before processing a whole dataset.
+
+## Settings (check_import_settings uses these; sources in docs/settings-checker.md)
+- MotionCor3 gain size: equal to the frame, or the frame an exact integer multiple of it (MotionCor3 enlarges it);
+  a gain larger than the frame or of another size stops with "Gain and frame dimensions mismatch".
+- RELION --gain_rot / --gain_flip are the same convention as MotionCor's -RotGain / -FlipGain.
+- Defect text files: one rectangle per line, "x y w h" (MotionCor format). RELION does not support SerialEM
+  defect lists; MotionCor3 skips any line that is not four integers without a message. Defect maps: 0 good, 1 bad,
+  same size as the movie frames.
+- Pixel size to enter: the pixel of the movie frames as stored (super-resolution pixel for super-resolution
+  movies); binning is a separate setting. EER: the physical (4K) pixel for MotionCor3 -PixSize and CryoSPARC;
+  RELION with --eer_upsampling 2 needs half of it at import.
+- Dose: MotionCor -FmDose and RELION "Dose per frame" are per movie frame; for EER RELION wants the dose per
+  fraction, and MotionCor's -FmIntFile takes the dose per raw EER frame. RELION recommends fractions of about
+  0.5-1.25 e/A2; the MotionCor2 manual recommends fewer than 200 rendered frames.
 
 ## Formats
 - MRC2014: 1024-byte header, "MAP " at byte 208. Movies as stacks, micrographs 2D, maps 3D, particles .mrcs.

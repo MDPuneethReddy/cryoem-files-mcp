@@ -284,7 +284,7 @@ def test_bad_root_refused_at_startup(tmp_path):
 
 def test_every_tool_has_a_title():
     tools = anyio.run(server.mcp.list_tools)
-    assert len(tools) == 9 and all(t.title for t in tools)
+    assert len(tools) == 10 and all(t.title for t in tools)
 
 
 def test_argument_errors_are_short(tmp_path):
