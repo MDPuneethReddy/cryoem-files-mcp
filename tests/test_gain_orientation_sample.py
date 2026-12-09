@@ -8,6 +8,8 @@ README and SKILL.md quote.
 
 import importlib.util
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import anyio
@@ -15,7 +17,9 @@ import anyio
 from cryoem_files_mcp import server
 from cryoem_files_mcp.gain import check_orientation
 
-GENERATOR = Path(__file__).resolve().parents[1] / "examples" / "gain-orientation" / "generate.py"
+EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "gain-orientation"
+GENERATOR = EXAMPLE / "generate.py"
+VERIFY = EXAMPLE / "verify.py"  # the same file as the emskills entry's verify.py
 
 
 def _build_fixture(folder: Path) -> dict:
@@ -75,3 +79,18 @@ def test_sample_fixture_through_mcp_server(tmp_path, capsys):
     assert (r["confidence"], r["best"], r["gain_convention"]) == ("high", "rot90+flip_y", "multiply (raw x gain)")
     assert "convert_gain(rotate=1, flip='y'" in r["next_step"]["motioncor"]
     assert d["confidence"] == "no_match"
+
+
+def test_emskills_verify_script(tmp_path, capsys):
+    """verify.py (shipped byte-identical in the emskills gain-orientation-check entry) passes on the fixture."""
+    _build_fixture(tmp_path)
+    p = subprocess.run([sys.executable, str(VERIFY), "--fixture", str(tmp_path), "--seed", "0"],
+                       capture_output=True, text=True, timeout=120)
+    assert p.returncode == 0, p.stdout + p.stderr
+    out = json.loads(p.stdout)
+    assert out["ok"] and all(out["diagnostics"]["checks_vs_fixture"].values())
+    assert out["result"]["best"] == "rot90+flip_y" and out["diagnostics"]["decoy"]["confidence"] == "no_match"
+    shown = {k: out["result"].get(k) for k in ("confidence", "best", "gain_convention", "z_best", "z_runner_up")}
+    shown["decoy_z"] = out["diagnostics"]["decoy"]["z_best"]
+    with capsys.disabled():
+        print(f"\n::notice title=emskills verify.py::{out['tool']}: " + json.dumps(shown))
